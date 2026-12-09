@@ -6,7 +6,7 @@
 
 **教员与管理门户** —— `portal.ceruleanavi.net`，Cerulean Aviation Network 的第七个
 Web 组件、第六个 can-api 卫星站。它是从 can-web 的 `/instr/*` 和 `/super/*` 整段搬
-出来的，搬的是**七个页面**；加上这里新写的，一共十二个页面。
+出来的，搬的是**七个页面**；加上这里新写的，一共十四个页面。
 
 `/` 没有页面，302 到当前等级在侧栏里看得见的第一页，由 `src/lib/nav.ts` 的
 `homePath()` 按侧栏同一份数据算出；没有可见页面时改写到 `/denied`。没有卡片首页。
@@ -31,6 +31,8 @@ Safe requests and direct server-to-server can-api calls do not require Origin.
 | `/super/servers`    | （新）              | `ManageServers.vue`     | 11   |
 | `/super/aip-access` | （新）              | `AipAccess.vue`         | 12   |
 | `/super/developers` | （新）              | `Developers.vue`        | 12   |
+| `/super/audit`      | （新）              | `AuditLog.vue`          | 12   |
+| `/super/developers` | （新）              | `Developers.vue`        | 12   |
 
 技术形状和 can-controller / can-efb / can-dev / can-radar / can-exam 一样，**不要
 在这里发明第八套**：Astro SSR（standalone Node 适配器）+ Vue 岛屿 + Tailwind v4，
@@ -49,25 +51,22 @@ Safe requests and direct server-to-server can-api calls do not require Origin.
 处能签发任何人身份的地方，省下的只是一次内网 HTTP。
 
 **没有自己的登录页。** 未登录一律 302 去主站的 `/signin`（`src/lib/config.ts` 的
-`signInUrl()` 上写着为什么不带 `callbackUrl`）。
+`signInUrl()` 现在带 `callbackUrl`，登录后回到被打断的那一页）。
 
-**这个仓库可以是公开的。** 它一度不能：`src/data/sweatbox/` 装着从 `Sector/` 扇区
-包和一个商用 AIRAC 周期派生的 2.8 MB 数据，不许进公开仓库。
+**这个仓库是公开的。** 它一度不能：`src/data/sweatbox/` 装着从 `Sector/` 扇区包和一个
+商用 AIRAC 周期派生的 2.8 MB 数据，不许进公开仓库。
 
-而私有在这个组织里是有代价的：**JianyueLab-Org 是 GitHub Free 计划，Free 计划的组
+而私有在这个组织里是有代价的：**`JianyueLab-Org` 是 GitHub Free 计划，Free 计划的组
 织级 secret 到不了私有仓库**，所以私有仓库拿不到 `KUBECONFIG_B64`，**根本部署不
-了**。can-efb 至今没上线就是卡在这一条上。一份 2.8 MB 的数据锁死了这个站的可见性和
-上线能力。
+了**。一份 2.8 MB 的数据锁死了这个站的可见性和上线能力。
 
-那份数据现在在 **can-db**（`database.ceruleanavi.net` 那个服务）里，这个仓库一个字
+那份数据现在在 **can-db**（`api-db.ceruleanavi.net`）里，这个仓库一个字
 节都不带 —— 于是它和 can-dev / can-radar / can-exam / can-controller / can-docs 完
 全一样：公开仓库、组织 secret、三行的共享部署工作流、`ghcr.io/jianyuelab-org` 的镜
 像。
 
-**一件还没做完的事**：GHCR 上那个包是在仓库还私有时第一次推上去的，而**包的可见性
-不跟着仓库变**（只能在网页上手动改）。所以 `deploy/k8s.yaml` 里那两行
-`imagePullSecrets` 暂时留着，等有人把包改成 public 再删 —— 顺序反了会让全站
-ImagePullBackOff。
+GHCR 上那个包的可见性不跟着仓库变（只能在网页上手动改），它曾经是在仓库还私有时推上
+去的。现在包已改成 public，`deploy/k8s.yaml` 里不再声明 `imagePullSecrets`。
 
 ## 两个前缀，一个侧栏 —— 这是这个站的形状
 
@@ -283,7 +282,7 @@ bun run build && bun run start
 每个页面除了一层 `.astro` 外壳之外全是 Vue 岛屿 —— 所以 `typecheck` 同时跑 `vue-tsc`，
 **两个都要留着**。
 
-**有一个测试文件了**（`src/server/positionStack.test.ts`，`bun test`，和 can-database
+**有测试了**（21 个 `*.test.ts`，`bun test`，和 can-database
 一样零配置）。这个站从前和另外五个卫星站一样没有测试，加它是因为席位那一层的翻译会
 **静默**出错：一场活动开在一个不存在的呼号上，界面上什么都不说，要到当天才发现。CI 不
 用改 —— `lint` 里加了一句，而 `check.yml` 跑的就是 `lint`。`@types/bun` 和 tsconfig 的
