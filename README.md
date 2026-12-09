@@ -19,12 +19,14 @@ Cerulean Aviation Network 的管理面：带学员、审晋升、办活动、发
 | `/super/activities` | 活动管理 —— 开活动、点名、结算积分         | 11 (SUP) |
 | `/super/prizes`     | 奖品管理 —— 积分商城和兑换                 | 11 (SUP) |
 | `/super/lottery`    | 抽奖管理 —— 开草稿、发布、取消、看中奖名单 | 11 (SUP) |
+| `/super/polls`      | 投票管理 —— 开草稿、发布、关闭、看结果     | 11 (SUP) |
 | `/super/points`     | 积分调整 —— 手动发放、扣除、撤销           | 11 (SUP) |
 | `/super/feedback`   | 处理结果公示                               | 11 (SUP) |
 | `/super/promotions` | 晋升审批                                   | 11 (SUP) |
 | `/super/servers`    | 服务器目录                                 | 11 (SUP) |
 | `/super/aip-access` | 航行资料库访问授权                         | 12 (ADM) |
 | `/super/developers` | 开发者授权                                 | 12 (ADM) |
+| `/super/audit`      | 操作审计日志                               | 12 (ADM) |
 
 等级门槛在两个地方生效，而且读的是同一组常量：中间件（进不去）、侧栏（看不见）。
 **真正拦住数据的是 can-api**，这两处都只是不给人看点下去必然 403 的东西。
@@ -53,23 +55,17 @@ cookie，本地开发时那枚 cookie 不会跟到 `localhost`，所以本地会
 ## 门禁
 
 ```bash
-bun run lint     # format:check + astro check + vue-tsc
+bun run lint     # format:check + astro check + vue-tsc + bun test + check:pages
 bun run build
 ```
 
-CI 跑的是同样这两条（`.github/workflows/check.yml`），一字不差。没有测试套件。
+CI 跑的是同样这些（`.github/workflows/check.yml`）。测试就在 `src/` 旁边，`bun test` 跑。
 
 ## SweatBox 参考数据
 
-`src/data/sweatbox/` 是从 `Sector/` 扇区包生成的构建产物，已经提交，日常开发不用
-管它。换 AIRAC 周期时重新生成：
-
-```bash
-SECTOR_REPO=~/Documents/Dev/CeruleanAviationNetwork/utils/Sector bun run build:sweatbox
-```
-
-**这份数据不许进公开仓库。** 它派生自商用 AIRAC 周期和不属于我们的扇区包 —— 这也
-是这个仓库必须保持私有的原因，详见 `AGENTS.md`。
+数据**不在这个仓库**：站位、跑道头和定位点由 can-db 提供，页面运行时向
+`/api/v1/aip/*` 取，`src/lib/sweatboxPerf.ts` 里只有十四张性能表。这个仓库没有一个
+字节的 AIRAC 派生数据，所以它是公开仓库。
 
 ## 投票
 
