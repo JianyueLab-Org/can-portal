@@ -203,7 +203,6 @@
       "approvalError": "審核操作失敗",
       "approveAndPromote": "批准並晉升",
       "approveAndPromoteDesc": "批准申請並立即更新用戶等級",
-      "accessDeniedSup": "無權存取：僅監督員（SUP）及管理員（ADM）可審批等級申請",
       "accessDeniedInstructor": "權限不足：只有教員（I1及以上）可以建立晉升申請",
       "processed": "已處理",
       "showingApplicants": "顯示 {count} 個申請",

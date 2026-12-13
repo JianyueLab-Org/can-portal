@@ -202,7 +202,6 @@
       "approvalError": "Approval operation failed",
       "approveAndPromote": "Approve & Promote",
       "approveAndPromoteDesc": "Approve request and immediately update user rating",
-      "accessDeniedSup": "Access denied: only supervisors (SUP) and administrators (ADM) can review rating requests",
       "accessDeniedInstructor": "Access denied: Only instructors (I1 and above) can create promotion requests",
       "processed": "Processed",
       "showingApplicants": "Showing {count} applications",
