@@ -35,6 +35,8 @@ jobs:
       namespace: can-portal
       manifest: deploy/k8s.yaml
       environment_url: https://portal.ceruleanavi.net
+      # 与 check.yml 相同。共享工作流默认 1.3，proxyCookies 测试在 1.3 下失败。
+      bun-version: 1.4.5
     secrets:
       KUBECONFIG_B64: ${{ secrets.KUBECONFIG_B64 }}
       GHCR_PULL_TOKEN: ${{ secrets.GHCR_PULL_TOKEN }}
