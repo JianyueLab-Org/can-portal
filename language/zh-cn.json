@@ -202,7 +202,6 @@
       "approvalError": "审批操作失败",
       "approveAndPromote": "批准并晋升",
       "approveAndPromoteDesc": "批准申请并立即更新用户等级",
-      "accessDeniedSup": "无权访问：仅监督员（SUP）及管理员（ADM）可审批等级申请",
       "accessDeniedInstructor": "权限不足：只有教员（I1及以上）可以创建晋升申请",
       "processed": "已处理",
       "showingApplicants": "显示 {count} 个申请",

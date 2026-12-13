@@ -26,9 +26,6 @@ const props = defineProps<{
   chrome: Record<string, unknown>;
   sessionUserId: string;
   viewerRating: number;
-  // SUP (11) 起。页面按 `@/lib/config` 算好传进来 —— 那个模块读 process.env，
-  // 不能进浏览器端的岛屿。
-  canReview: boolean;
 }>();
 const t = createTranslator(props.messages);
 
@@ -96,13 +93,7 @@ function ratingShortOrEmpty(value: RatingRef | null | undefined): string {
 onMounted(async () => {
   if (props.sessionUserId) {
     try {
-      // 中间件已经挡过一次，这里只是不去请求一个必然 403 的队列。
-      if (!props.canReview) {
-        error.value = t("accessDeniedSup");
-        loading.value = false;
-        return;
-      }
-
+      // 中间件只放 SUP（11）及以上进这个页面（`@/lib/access`）。
       const response = await apiFetch("/api/v1/super/promotions");
       const result = await response.json();
 

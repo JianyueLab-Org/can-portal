@@ -202,7 +202,6 @@
       "approvalError": "承認処理に失敗しました",
       "approveAndPromote": "承認して昇格",
       "approveAndPromoteDesc": "申請を承認し、ユーザーのレーティングを直ちに更新します",
-      "accessDeniedSup": "アクセス拒否：レーティング申請を審査できるのは監督者（SUP）と管理者（ADM）のみです",
       "accessDeniedInstructor": "アクセスできません：昇格申請を作成できるのは教官（I1以上）のみです",
       "processed": "処理済み",
       "showingApplicants": "{count}件の申請を表示",

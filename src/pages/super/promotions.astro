@@ -3,12 +3,10 @@ import AppLayout from "@/layouts/AppLayout.astro";
 import SuperPromotions from "@/components/SuperPromotions.vue";
 import { getLocale, getMessages, useTranslations } from "@/lib/i18n";
 import { chromeMessages } from "@/lib/chrome";
-import { RATING_SUP } from "@jianyuelab-org/can-ui/sites";
 
 const messages = getMessages(getLocale(Astro.cookies), "promotion.super");
 const sessionUserId = Astro.locals.user?.username ?? "";
 const viewerRating = Astro.locals.user?.rating ?? 0;
-const canReview = viewerRating >= RATING_SUP;
 const tf = useTranslations(getLocale(Astro.cookies), "frame");
 ---
 
@@ -18,7 +16,6 @@ const tf = useTranslations(getLocale(Astro.cookies), "frame");
     chrome={chromeMessages(getLocale(Astro.cookies))}
     sessionUserId={sessionUserId}
     viewerRating={viewerRating}
-    canReview={canReview}
     client:load
   />
 </AppLayout>
