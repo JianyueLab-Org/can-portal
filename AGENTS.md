@@ -4,9 +4,9 @@
 
 ## 这是什么
 
-**教员与管理门户** —— `portal.ceruleanavi.net`，Cerulean Aviation Network 的第七个
-Web 组件、第六个 can-api 卫星站。它是从 can-web 的 `/instr/*` 和 `/super/*` 整段搬
-出来的，搬的是**七个页面**；加上这里新写的，一共十四个页面。
+**教员与管理门户** —— `portal.ceruleanavi.net`，Cerulean Aviation Network 的 can-api
+卫星站之一。一部分页面从 can-web 的 `/instr/*` 和 `/super/*` 搬来，其余是这里新写
+的，见下表。
 
 `/` 没有页面，302 到当前等级在侧栏里看得见的第一页，由 `src/lib/nav.ts` 的
 `homePath()` 按侧栏同一份数据算出；没有可见页面时改写到 `/denied`。没有卡片首页。
@@ -32,17 +32,17 @@ Safe requests and direct server-to-server can-api calls do not require Origin.
 | `/super/aip-access` | （新）              | `AipAccess.vue`         | 12   |
 | `/super/developers` | （新）              | `Developers.vue`        | 12   |
 | `/super/audit`      | （新）              | `AuditLog.vue`          | 12   |
-| `/super/developers` | （新）              | `Developers.vue`        | 12   |
 
 技术形状和 can-controller / can-efb / can-dev / can-radar / can-exam 一样，**不要
 在这里发明第八套**：Astro SSR（standalone Node 适配器）+ Vue 岛屿 + Tailwind v4，
 跑在 jyl-tyo 上，由 CI 部署，Ingress 走 `cloudflare-tunnel`。开发端口 **4328**
 （4321 can-web、4322 can-dev、4323 can-radar、4324 can-efb、4325 can-exam、
-4326 can-controller、4327 can-ui）。
+4326 can-controller、4327 can-ui、4329 can-database、4330 can-va）。
 
 ## 四条不变量
 
-**没有数据库口令。** 一条都没有，将来也不该有。所有数据都来自 can-api。
+**没有数据库口令。** 一条都没有，将来也不该有。数据来自 can-api，SweatBox 参考数据和
+活动席位来自 can-db。
 
 **没有 Secret，一个都没有。** 和 can-efb / can-controller 一样，比 can-dev 更严：
 这个站不参与 OAuth，也不签会话。会话是 can-api 签在**父域** `.ceruleanavi.net`
@@ -89,10 +89,10 @@ GHCR 上那个包的可见性不跟着仓库变（只能在网页上手动改）
 之后，他在 `/instr/roster` 上就没有通往 `/super/promotions` 的入口了，只能背地
 址。侧栏三组：教员（8）、监理（11）、ADM（12），按等级出现（`src/lib/nav.ts`），把几拨人分开。
 
-## 中间件按 rating 挡人，这是这个站和另外六个的区别
+## 中间件按 rating 挡人
 
-在 can-web 上，`/instr` 和 `/super` 只在 `PROTECTED_PREFIXES` 里，也就是**只判有
-没有登录**。于是一个普通飞行员打开 `/super/prizes` 会看见一个完整的奖品管理界面，
+这些页面还在 can-web 上时，`/instr` 和 `/super` 只在 `PROTECTED_PREFIXES` 里，也就是**只判有
+没有登录**。于是一个普通飞行员打开 `/super/prizes` 看见的是一个完整的奖品管理界面，
 只不过每一次请求都被 can-api 拒掉 —— 页面渲染出来了，表格是空的，保存按钮点下去
 弹一句 403。那不是安全问题（can-api 挡住了），是一个会让人以为系统坏了的界面。
 
@@ -162,15 +162,14 @@ A*。那套实现和 can-db 的 `internal/aip/route.go` 是同一件事的两份
 带 `kind` 的表，航路点叫 `ident`），生成器的是给「EuroScope 场景」设计的（`sids`
 和 `stars` 两个数组，航路点叫 `name`）。两者都对。在 can-db 里加一个
 `?shape=sweatbox` 等于让一个通用资料服务知道某个消费者的界面长什么样；改岛屿等于
-动那 1518 行里的取数逻辑。一个有注释的适配器是三条里唯一可逆的。
+动 `SweatboxGenerator.vue` 里的取数逻辑。一个有注释的适配器是三条里唯一可逆的。
 
 **鉴权不再由这个站兜底。** 那些端点从前自带一道 rating 检查，注释写着「这是本站
 唯一一处本地守卫就是边界的地方，因为上游根本不存在」—— 上游现在存在了。can-db 按
 会话判：教员（8 级及以上）**或者** `aipAccess` 1 级（可调用）及以上的人可以读。本地那道检查留着，
 但降成便利：它只是让绕过页面直接打地址的人拿到一句本地化的 403。
 
-数据怎么进 can-db、`build-sweatbox.mjs` 现在在哪，看 can-db 的 `AGENTS.md`。那个脚
-本跟着数据搬过去了，因为「从 Sector 提取 → 导入 → 提供」是一条链。
+数据怎么进 can-db，看 can-db 的 `AGENTS.md`。生成器只经 can-db 的接口读机位、跑道和定位点。
 
 `src/lib/sweatbox.ts` 和 `src/lib/sweatboxPerf.ts` **留在这里**，它们是场景**格式**
 和机型性能表，不是航行资料。里面记着一件重要的事：monorepo 的 `SweatBox/` 目录里那
@@ -232,30 +231,26 @@ Astro 两种都认。
 
 ## 词典是切出来的，不是抄整本
 
-`language/*.json` 是从 can-web 的四本词典里**按用到的命名空间切**下来的（65 KB →
-25 KB），只有 `portal` 一个命名空间是这里新写的。理由：`AppLayout.astro` 把整本
+`language/*.json` 只放这个站用到的命名空间，不抄 can-web 的整本。理由：`AppLayout.astro` 把整本
 `frame` 词典当 prop 序列化进每个页面的 HTML，一条没人用的文案是每个页面各发一遍的
 字节。can-dev 和 can-controller 出于同一个理由做过同样的事。
 
-改文案时**先去 can-web 改**再切过来，如果那条文案两边都在用；只有这个站有的，直接
-改这里。目前只有 `portal` 属于后者。
+改文案时**先去 can-web 改**再切过来，如果那条文案两边都在用：`activities.common` 和
+`frame` 里的外壳文案（菜单、搜索、主题、登录退出、`noAccess`）。
 
-`lottery.manage` 也只有这个站有：can-web 的 `lottery` 命名空间是成员端，没有
-`manage`。改它直接改这里。
-
-`points.manage` 也只有这个站有。改它直接改这里。
-
-`polls.manage` 也只有这个站有：can-web 的 `polls` 命名空间是成员端，没有
-`manage`。改它直接改这里。
+只有这个站有的，直接改这里：`aipAccess`、`audit`、`developers`、`servers`、
+`sweatbox`、`promotion.super`、`roster.super`，以及 `activities`、`feedback`、
+`lottery`、`points`、`polls`、`rewards` 各自的 `manage`。can-web 的同名命名空间是
+成员端，没有 `manage`。
 
 ## 和 can-web 共享的那些文件
 
 `src/lib/tools.ts`、`src/lib/activities.ts`、`src/lib/rewards.ts`、
-`src/lib/flightplan.ts` 和 `src/lib/i18n.ts` 是从 can-web **逐字复制**的，两边现在
-各有一份，没有抽成包。
+`src/lib/flightplan.ts` 和 `src/lib/i18n.ts` 是从 can-web 复制来的，两边现在
+各有一份，没有抽成包，部分内容已有差异。
 
 这是有意的，和几个卫星站各自抄 `config.ts` 是同一个理由：各站各自部署、各自有自己
-的节奏，绑成一个包意味着改主站的一个日期格式会顺手改掉这里。代价是它们会慢慢漂移，
+的节奏，绑成一个包意味着改主站的一个日期格式会顺手改掉这里。代价是它们会漂移，
 所以：**改动这些文件之前，先去 can-web 看一眼那边是什么样**，如果是通用的修复，两
 边都改。
 
@@ -273,7 +268,7 @@ can-web 上已经删掉了，那边没有别的东西在用它们。
 ```bash
 bun install
 bun run dev        # :4328
-bun run lint       # format:check + astro check + vue-tsc + bun test —— CI 跑的就是这个
+bun run lint       # format:check + astro check + vue-tsc + bun test + check:pages
 bun run test       # 单独跑测试
 bun run build && bun run start
 ```
@@ -282,25 +277,8 @@ bun run build && bun run start
 每个页面除了一层 `.astro` 外壳之外全是 Vue 岛屿 —— 所以 `typecheck` 同时跑 `vue-tsc`，
 **两个都要留着**。
 
-**有测试了**（21 个 `*.test.ts`，`bun test`，和 can-database
-一样零配置）。这个站从前和另外五个卫星站一样没有测试，加它是因为席位那一层的翻译会
-**静默**出错：一场活动开在一个不存在的呼号上，界面上什么都不说，要到当天才发现。CI 不
-用改 —— `lint` 里加了一句，而 `check.yml` 跑的就是 `lint`。`@types/bun` 和 tsconfig 的
-`types: ["node", "bun"]` 是让 `astro check` 认识 `bun:test` 的那两处。
-
-## 还没做的事
-
-1. **上线。** `portal.ceruleanavi.net` 至今不解析。清单本身不缺
-   （`deploy/k8s.yaml` 写好了），缺的是两件外部事项，和 can-efb 当初一样：把它接
-   进 Cloudflare 隧道，确认 can-api 的会话 cookie 域覆盖它（已经覆盖
-   controller 和 exam，所以多半是确认而不是改动）。
-2. **登录后跳回本站。** 现在未登录会被送去主站的 `/signin`，登录完停在
-   `/pilots`。要跳回来得先在 can-web 那边显式放行这个域 —— 那是一处对开放重定向
-   敏感的改动，属于 can-web 的评审范围。can-controller 和 can-efb 都欠着同一件事，
-   值得一起做。
-3. **can-web 的旧地址转向。** 已经加了（`src/pages/instr/[...path].astro` 和
-   `src/pages/super/[...path].astro`），但那七个地址在教员们的书签和各分部的文档里
-   躺了很久，转向要留足够久。
+测试是 `src/` 下的 `*.test.ts`，由 `bun test` 跑，包含在 `lint` 里。`@types/bun` 和
+tsconfig 的 `types: ["node", "bun"]` 让 `astro check` 认识 `bun:test`。
 
 ## 页面宽度
 

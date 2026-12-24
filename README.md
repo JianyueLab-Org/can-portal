@@ -3,7 +3,7 @@
 **教员与管理门户** — `portal.ceruleanavi.net`
 
 Cerulean Aviation Network 的管理面：带学员、审晋升、办活动、发奖品、公示处理结果。
-从 can-web 的 `/instr/*` 和 `/super/*` 整段搬出来的七个页面。
+一部分页面从 can-web 的 `/instr/*` 和 `/super/*` 搬来，其余是这里新写的。
 
 工程约定给人和模型看的那一份在 [`AGENTS.md`](AGENTS.md)（`CLAUDE.md` 是它的软链
 接）。这份 README 只讲怎么跑起来。
@@ -44,7 +44,7 @@ cp .env.example .env                   # 至少要设 PUBLIC_ORIGIN
 bun run dev                            # http://localhost:4328
 ```
 
-`.env` 里三个值都不是密钥，是主机名。**但要注意默认值指的是线上的 can-api** ——
+`.env` 里的值都不是密钥，是各站的地址。**但要注意默认值指的是线上的 can-api** ——
 这个站的写操作会真的晋升一个人、真的结算一场活动的积分。
 
 登录：这个站没有登录页。它认 can-api 签在父域 `.ceruleanavi.net` 上的会话
@@ -93,8 +93,8 @@ DOCKER_BUILDKIT=1 docker build --secret id=github_token,env=GITHUB_TOKEN -t can-
 
 ## 相关仓库
 
-- **can-api** — 数据全部来自它。这个站的每一次读写最终都落到它的 `/api/v1/super/*`。
-- **can-web** — 主站。登录页在那儿，被搬走的七个地址在那儿有转向。
+- **can-api** — 会话、成员数据和所有写操作。管理接口是它的 `/api/v1/super/*`。
+- **can-db** — SweatBox 参考数据和活动席位的来源，只读。
+- **can-web** — 主站。登录页在那儿，旧的 `/instr/*` 和 `/super/*` 地址在那儿转发到这里。
 - **can-controller** — 管制员中心。这里的页面经网络切换器进入，它的侧栏不链到这里。
 - **can-ui** — 设计系统。这个站的每一个组件都来自它。
-- **Sector** — SweatBox 参考数据的来源。

@@ -18,12 +18,7 @@
 # 完全对齐 —— 公开仓库、组织 secret、共享部署工作流。
 #
 # 这不只是整洁：私有仓库在 JianyueLab-Org（Free 计划）拿不到 KUBECONFIG_B64，也就
-# **根本部署不了**。can-efb 至今没上线就是卡在这一条上。
-#
-# **还没上线。** portal.ceruleanavi.net 至今不解析。清单本身不缺，缺的是两件外
-# 部事项，和 can-efb 当初一样：把它接进 Cloudflare 隧道，确认 can-api 的会话
-# cookie 域覆盖 `.ceruleanavi.net`（它已经覆盖了 controller 和 exam，所以这一条
-# 多半是确认而不是改动）。
+# **根本部署不了**。
 #
 # **不需要**把这个域加进 can-api 的 ALLOWED_ORIGINS —— 浏览器只打本站的同源反
 # 代，从不直连 can-api，那正是 src/pages/api/v1/[...path].ts 存在的理由。

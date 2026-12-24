@@ -39,6 +39,16 @@ describe("通知铃", () => {
 });
 
 /**
+ * 退出登录走反代；会话由服务端直接问 can-api，不转发。
+ */
+describe("会话", () => {
+  test("只转发 POST auth/signout", () => {
+    expect(lookup("auth/signout")?.methods).toEqual(["POST"]);
+    expect(lookup("auth/session")).toBeUndefined();
+  });
+});
+
+/**
  * 积分调整的四条路径。方法各自只有一个；相邻的形状不在。
  */
 const POINTS: Array<[string, string[]]> = [

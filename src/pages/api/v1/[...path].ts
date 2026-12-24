@@ -41,8 +41,7 @@ interface Allowed {
 
 /** 精确匹配的路径。 */
 const ALLOW_LIST: Record<string, Allowed> = {
-  // 外壳：账户区、退出按钮。
-  "auth/session": { methods: ["GET"], who: "middleware / AppLayout" },
+  // 外壳：退出按钮。会话由中间件在服务端直接问 can-api，不经过这里。
   "auth/signout": { methods: ["POST"], who: "CanFrame 账户菜单退出登录" },
 
   // 花名册（`/instr/roster`）。读的是 super/roster 而不是公开的 atc/roster：
