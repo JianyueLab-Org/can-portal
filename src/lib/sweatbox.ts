@@ -84,7 +84,7 @@ import {
 } from "@/lib/sweatboxTrafficRules";
 
 // ---------------------------------------------------------------------------
-// The data the generator draws on (see scripts/build-sweatbox.mjs)
+// The data the generator draws on (read from can-db by src/server/sweatboxData.ts)
 // ---------------------------------------------------------------------------
 
 export interface SweatboxRunway {

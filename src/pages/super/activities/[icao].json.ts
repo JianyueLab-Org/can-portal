@@ -2,8 +2,7 @@
  * 一个机场的整摞管制席位，给活动的席位面板用。
  *
  * **它是一个本站端点，不是 `src/pages/api/v1/[...path].ts` 里的一条白名单。** 那个反
- * 代打的是 can-api；这条数据在 **can-db**，而 can-db 没有 Ingress（它服务的是有许可限
- * 制的航行资料，只在集群内监听）。所以和 SweatBox 的参考数据走同一条路：服务端取、翻
+ * 代打的是 can-api；这条数据在 **can-db**。所以和 SweatBox 的参考数据走同一条路：服务端取、翻
  * 好形状再给岛屿，`src/server/positionStack.ts` 上写着翻译里的三处判断。
  *
  * **`activities.astro` 和这个目录能并存**，Astro 两种都认。放在 `/super/activities/`

@@ -329,8 +329,8 @@ async function loadStack() {
   feedback.value = null;
   stack.value = null;
   try {
-    // 本站的端点，不是 can-api 的反代 —— 这批数据在 can-db，而 can-db 只在集群内
-    // 监听。`credentials` 写明而不是靠默认值：同源默认就是带的，但这一行是这个请
+    // 本站的端点，不是 can-api 的反代 —— 这批数据在 can-db，由服务端去取。
+    // `credentials` 写明而不是靠默认值：同源默认就是带的，但这一行是这个请
     // 求能认人的唯一原因，值得写出来。
     const res = await fetch(`/super/activities/${airport}.json`, {
       credentials: "same-origin",
