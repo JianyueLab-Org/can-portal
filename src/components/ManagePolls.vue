@@ -86,6 +86,7 @@ const draftTitle = ref("");
 const draftDescription = ref("");
 const draftOptions = ref<string[]>(["", ""]);
 const draftDuration = ref<string | number>(POLL_DURATION_DEFAULT);
+const draftMultiple = ref(false);
 const fieldErrors = ref<PollDraftErrors>({});
 const saving = ref(false);
 
@@ -176,6 +177,7 @@ function openCreate() {
   draftDescription.value = "";
   draftOptions.value = ["", ""];
   draftDuration.value = POLL_DURATION_DEFAULT;
+  draftMultiple.value = false;
   fieldErrors.value = {};
   dialogError.value = null;
   editorOpen.value = true;
@@ -197,6 +199,7 @@ async function save() {
     description: draftDescription.value,
     options: draftOptions.value,
     durationMinutes: Number(draftDuration.value),
+    multiple: draftMultiple.value,
   });
   if (!check.ok) {
     fieldErrors.value = check.errors;
@@ -326,10 +329,15 @@ onMounted(load);
           :empty-description="t('emptyHint')"
         >
           <template #cell-title="{ row }">
-            <span
-              class="block whitespace-normal font-medium text-ink sm:min-w-40 sm:max-w-xs"
-              >{{ row.title }}</span
-            >
+            <span class="flex flex-col items-end gap-1 sm:items-start">
+              <span
+                class="block whitespace-normal font-medium text-ink sm:min-w-40 sm:max-w-xs"
+                >{{ row.title }}</span
+              >
+              <Badge v-if="row.multiple" variant="neutral" size="sm">{{
+                t("multiple")
+              }}</Badge>
+            </span>
           </template>
           <template #cell-scope="{ row }">
             <span class="flex flex-wrap items-center gap-1">
@@ -497,6 +505,22 @@ onMounted(load);
             {{ t("form.addOption") }}
           </Button>
         </fieldset>
+        <label class="flex items-start gap-2 text-sm">
+          <input
+            v-model="draftMultiple"
+            type="checkbox"
+            name="poll-multiple"
+            class="mt-1 accent-can"
+            aria-describedby="poll-multiple-hint"
+            :disabled="saving"
+          />
+          <span>
+            <span class="font-medium text-ink">{{ t("form.multiple") }}</span>
+            <span id="poll-multiple-hint" class="block text-xs text-faint">{{
+              t("form.multipleHint")
+            }}</span>
+          </span>
+        </label>
         <Select
           v-model="draftDuration"
           name="poll-duration"
@@ -546,6 +570,9 @@ onMounted(load);
             <Badge variant="neutral" size="sm">{{
               t(`platform.${detail.platform}`)
             }}</Badge>
+            <Badge v-if="detail.multiple" variant="neutral" size="sm">{{
+              t("multiple")
+            }}</Badge>
             <span
               v-if="detail.communityHash"
               class="font-mono text-xs text-muted"
@@ -573,8 +600,15 @@ onMounted(load);
             class="mb-2 text-xs font-semibold uppercase tracking-wider text-muted"
           >
             {{ t("detail.options") }} ·
-            {{ t("voteCount", { count: detail.voteCount }) }}
+            {{
+              t(detail.multiple ? "voterCount" : "voteCount", {
+                count: detail.voteCount,
+              })
+            }}
           </h3>
+          <p v-if="detail.multiple" class="mb-2 text-xs text-faint">
+            {{ t("multipleNote") }}
+          </p>
           <p v-if="!detail.voteCount" class="mb-2 text-sm text-muted">
             {{ t("detail.noVotes") }}
           </p>
@@ -613,6 +647,9 @@ onMounted(load);
             {{ t("detail.turnout.base", { count: turnout.activeMembers }) }}
           </h3>
           <p class="mb-2 text-xs text-faint">{{ t("detail.turnout.hint") }}</p>
+          <p v-if="detail?.multiple" class="mb-2 text-xs text-faint">
+            {{ t("multipleNote") }}
+          </p>
           <ul class="space-y-1.5">
             <li
               v-for="option in turnout.options"

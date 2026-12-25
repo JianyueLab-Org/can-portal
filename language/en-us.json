@@ -601,10 +601,12 @@
         "scope": "Scope",
         "creator": "Creator",
         "closesAt": "Closes",
-        "votes": "Votes",
+        "votes": "Voters",
         "actions": "Actions"
       },
       "official": "Official",
+      "multiple": "Multiple choice",
+      "multipleNote": "Several options can be selected, so shares can exceed 100% in total.",
       "communityHint": "Only a hash of the community is stored; its name cannot be recovered.",
       "timeWithLocal": "{zulu} · local {local}",
       "createdAt": "Created: {time}",
@@ -612,6 +614,7 @@
       "closedAt": "Closed: {time}",
       "createdBy": "Creator: {cid}",
       "voteCount": "{count} votes",
+      "voterCount": "{count} voters",
       "actions": {
         "view": "View",
         "close": "Close early",
@@ -646,6 +649,8 @@
         "addOption": "Add option",
         "removeOption": "Remove option {n}",
         "optionsHint": "2–10 distinct options, up to 100 characters each.",
+        "multiple": "Allow multiple choices",
+        "multipleHint": "Members can select one or more options. This cannot be changed after creation.",
         "submit": "Create",
         "durations": {
           "60": "1 hour",
@@ -684,6 +689,7 @@
         "load": "Could not load polls.",
         "notFound": "The poll does not exist or was deleted.",
         "closed": "The poll is already closed.",
+        "singleChoice": "This poll accepts only one option.",
         "invalid": "Invalid request. Check what you entered.",
         "sessionExpired": "Your session has expired. Sign in again.",
         "forbidden": "You do not have permission to do this.",

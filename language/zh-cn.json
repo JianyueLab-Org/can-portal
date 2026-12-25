@@ -601,10 +601,12 @@
         "scope": "范围",
         "creator": "创建人",
         "closesAt": "截止",
-        "votes": "票数",
+        "votes": "投票人数",
         "actions": "操作"
       },
       "official": "官方",
+      "multiple": "多选",
+      "multipleNote": "可多选，各项比例之和可能超过 100%。",
       "communityHint": "社区只保存了哈希，群名无法找回。",
       "timeWithLocal": "{zulu} · 本地 {local}",
       "createdAt": "创建：{time}",
@@ -612,6 +614,7 @@
       "closedAt": "结束：{time}",
       "createdBy": "创建人：{cid}",
       "voteCount": "{count} 票",
+      "voterCount": "{count} 人投票",
       "actions": {
         "view": "查看",
         "close": "提前结束",
@@ -646,6 +649,8 @@
         "addOption": "添加选项",
         "removeOption": "删除选项 {n}",
         "optionsHint": "2–10 个互不相同的选项，每个不超过 100 字。",
+        "multiple": "允许多选",
+        "multipleHint": "成员可以选择一个或多个选项。发起后不能更改。",
         "submit": "发起",
         "durations": {
           "60": "1 小时",
@@ -684,6 +689,7 @@
         "load": "加载投票失败。",
         "notFound": "投票不存在或已被删除。",
         "closed": "投票已经结束。",
+        "singleChoice": "此投票只能选择一个选项。",
         "invalid": "请求无效，请检查填写的内容。",
         "sessionExpired": "登录已过期，请重新登录。",
         "forbidden": "没有权限执行此操作。",

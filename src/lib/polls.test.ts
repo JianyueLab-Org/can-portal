@@ -63,6 +63,7 @@ function summary(overrides: Partial<StaffPollSummary> = {}): StaffPollSummary {
     closesAt: "2026-10-29T12:00:00Z",
     closedAt: null,
     closed: false,
+    multiple: false,
     voteCount: 3,
     ...overrides,
   };
@@ -161,6 +162,37 @@ describe("wire shape", () => {
     });
   });
 
+  test("create sends multiple only when it is on", async () => {
+    const calls = mockFetch(201, envelope({ poll: poll({ multiple: true }) }));
+    const draft = { title: "T", options: ["A", "B"], durationMinutes: 60 };
+    const created = await createOfficialPoll({ ...draft, multiple: true });
+    expect(calls[0].body).toEqual({ ...draft, multiple: true });
+    expect(created.ok && created.data.multiple).toBe(true);
+    await createOfficialPoll({ ...draft, multiple: false });
+    expect(calls[1].body).toEqual(draft);
+  });
+
+  test("a response without multiple reads as single-choice", async () => {
+    const { multiple: _list, ...oldSummary } = summary();
+    mockFetch(
+      200,
+      envelope({ polls: [oldSummary, summary({ multiple: true })] }),
+    );
+    const list = await listStaffPolls({
+      status: "all",
+      platform: "all",
+      page: 1,
+    });
+    expect(list.ok && list.data.polls.map((p) => p.multiple)).toEqual([
+      false,
+      true,
+    ]);
+    const { multiple: _detail, ...oldDetail } = detail();
+    mockFetch(200, envelope({ poll: oldDetail }));
+    const opened = await getStaffPoll(7);
+    expect(opened.ok && opened.data.multiple).toBe(false);
+  });
+
   test("close posts to /close", async () => {
     const closed = poll({ closed: true, closedAt: "2026-10-29T01:00:00Z" });
     const calls = mockFetch(200, envelope({ poll: closed }));
@@ -213,6 +245,7 @@ describe("classifyPollError", () => {
   test.each([
     ["poll_not_found", 404, "notFound"],
     ["poll_closed", 409, "closed"],
+    ["poll_single_choice", 400, "singleChoice"],
     ["invalid_poll", 400, "invalid"],
     ["invalid_request", 400, "invalid"],
     ["unauthorized", 401, "sessionExpired"],
@@ -238,6 +271,15 @@ describe("validatePollDraft", () => {
         durationMinutes: 60,
       }),
     ).toEqual({ ok: true, draft: ok });
+  });
+
+  test("carries multiple only when it is on", () => {
+    expect(validatePollDraft({ ...ok, multiple: true })).toEqual({
+      ok: true,
+      draft: { ...ok, multiple: true },
+    });
+    const single = validatePollDraft({ ...ok, multiple: false });
+    expect(single.ok && "multiple" in single.draft).toBe(false);
   });
 
   test("title boundaries in code points", () => {
@@ -332,6 +374,26 @@ describe("helpers", () => {
     });
   });
 
+  test("multiple-choice shares are per member and can exceed 100% in total", () => {
+    const multi = detail({
+      multiple: true,
+      voteCount: 4,
+      activeMembers: 4,
+      activeVoters: 3,
+      options: [
+        { number: 1, text: "ZGGG", votes: 4, activeVotes: 3 },
+        { number: 2, text: "ZSPD", votes: 3, activeVotes: 2 },
+      ],
+    });
+    expect(
+      multi.options.map((o) => optionPercent(o.votes, multi.voteCount)),
+    ).toEqual([100, 75]);
+    const turnout = pollTurnout(multi);
+    expect(turnout.options.map((o) => o.share)).toEqual([75, 50]);
+    expect(turnout.notVoted).toBe(1);
+    expect(turnout.notVotedShare).toBe(25);
+  });
+
   test("pollTurnout with no active members is all zero", () => {
     const turnout = pollTurnout(
       detail({
@@ -359,6 +421,18 @@ describe("polls.manage dictionary", () => {
     expect(reference.length).toBeGreaterThan(0);
     for (const locale of LOCALES) {
       expect(keys(getMessages(locale, "polls.manage"))).toEqual(reference);
+    }
+  });
+
+  test("carries the multiple-choice copy", () => {
+    for (const locale of LOCALES) {
+      const manage = getMessages(locale, "polls.manage");
+      expect(typeof manage.multiple).toBe("string");
+      expect(typeof manage.multipleNote).toBe("string");
+      expect(manage.voterCount).toContain("{count}");
+      const form = getMessages(locale, "polls.manage.form");
+      expect(typeof form.multiple).toBe("string");
+      expect(typeof form.multipleHint).toBe("string");
     }
   });
 

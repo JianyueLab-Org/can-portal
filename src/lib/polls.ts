@@ -50,6 +50,9 @@ export interface StaffPollSummary {
   closesAt: string;
   closedAt: string | null;
   closed: boolean;
+  /** 可多选。 */
+  multiple: boolean;
+  /** 投票人数。多选投票里不等于各选项票数之和。 */
   voteCount: number;
 }
 
@@ -91,6 +94,7 @@ export interface PollDraft {
   description?: string;
   options: string[];
   durationMinutes: number;
+  multiple?: boolean;
 }
 
 export interface PollQuery {
@@ -117,6 +121,11 @@ function invalidResponse(what: string): ApiFailure {
   };
 }
 
+/** 旧版 can-api 不带 `multiple`，按单选算。 */
+function withMultiple<T extends StaffPollSummary>(poll: T): T {
+  return { ...poll, multiple: poll.multiple === true };
+}
+
 export async function listStaffPolls(
   query: PollQuery,
 ): Promise<ApiResult<StaffPollPage>> {
@@ -127,7 +136,7 @@ export async function listStaffPolls(
   return {
     ok: true,
     data: {
-      polls: data.polls,
+      polls: data.polls.map(withMultiple),
       total: Number(data.total ?? data.polls.length),
       page: Number(data.page ?? query.page),
       pageSize: Number(data.pageSize ?? POLL_PAGE_SIZE),
@@ -143,7 +152,7 @@ async function pollRequest(
   if (!result.ok) return result;
   const poll = result.data?.poll;
   if (!poll) return invalidResponse("poll");
-  return { ok: true, data: poll };
+  return { ok: true, data: withMultiple(poll) };
 }
 
 export async function getStaffPoll(
@@ -168,7 +177,10 @@ export function hasTurnout(
   );
 }
 
-/** 官方投票：全站范围，can-api 记下创建人。 */
+/**
+ * 官方投票：全站范围，can-api 记下创建人。`multiple` 只在开启时发送，can-api
+ * 拒绝不认识的字段。
+ */
 export function createOfficialPoll(
   draft: PollDraft,
 ): Promise<ApiResult<StaffPoll>> {
@@ -181,6 +193,7 @@ export function createOfficialPoll(
         : {}),
       options: draft.options,
       durationMinutes: draft.durationMinutes,
+      ...(draft.multiple ? { multiple: true } : {}),
     }),
   });
 }
@@ -206,6 +219,7 @@ export async function deleteStaffPoll(
 export const POLL_ERROR_KINDS = [
   "notFound",
   "closed",
+  "singleChoice",
   "invalid",
   "sessionExpired",
   "forbidden",
@@ -221,6 +235,8 @@ export function classifyPollError(failure: ApiFailure): PollErrorKind {
       return "notFound";
     case "poll_closed":
       return "closed";
+    case "poll_single_choice":
+      return "singleChoice";
     case "invalid_poll":
     case "invalid_request":
       return "invalid";
@@ -281,7 +297,9 @@ export interface PollTurnout {
   notVotedShare: number;
 }
 
-/** 每个选项和未投票的人各占当前活跃成员的多少。 */
+/**
+ * 每个选项和未投票的人各占当前活跃成员的多少。多选投票里各项之和可以超过 100%。
+ */
 export function pollTurnout(poll: StaffPollDetail): PollTurnout {
   const notVoted = Math.max(0, poll.activeMembers - poll.activeVoters);
   return {
@@ -343,6 +361,7 @@ export function validatePollDraft(input: {
   description?: string;
   options: string[];
   durationMinutes: number;
+  multiple?: boolean;
 }): PollDraftCheck {
   const errors: PollDraftErrors = {};
 
@@ -379,6 +398,7 @@ export function validatePollDraft(input: {
       ...(description ? { description } : {}),
       options,
       durationMinutes: duration,
+      ...(input.multiple ? { multiple: true } : {}),
     },
   };
 }
