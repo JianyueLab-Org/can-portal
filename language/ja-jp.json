@@ -601,10 +601,12 @@
         "scope": "範囲",
         "creator": "作成者",
         "closesAt": "締切",
-        "votes": "票数",
+        "votes": "投票者数",
         "actions": "操作"
       },
       "official": "公式",
+      "multiple": "複数選択",
+      "multipleNote": "複数選択可のため、割合の合計が 100% を超えることがあります。",
       "communityHint": "コミュニティはハッシュのみ保存されており、名前は復元できません。",
       "timeWithLocal": "{zulu} · ローカル {local}",
       "createdAt": "作成：{time}",
@@ -612,6 +614,7 @@
       "closedAt": "終了：{time}",
       "createdBy": "作成者：{cid}",
       "voteCount": "{count} 票",
+      "voterCount": "{count} 人が投票",
       "actions": {
         "view": "表示",
         "close": "早期終了",
@@ -646,6 +649,8 @@
         "addOption": "選択肢を追加",
         "removeOption": "選択肢 {n} を削除",
         "optionsHint": "互いに異なる 2〜10 個の選択肢、各 100 文字以内。",
+        "multiple": "複数選択を許可",
+        "multipleHint": "メンバーは 1 つ以上の選択肢を選べます。作成後は変更できません。",
         "submit": "作成",
         "durations": {
           "60": "1 時間",
@@ -684,6 +689,7 @@
         "load": "投票を読み込めませんでした。",
         "notFound": "投票が存在しないか削除されています。",
         "closed": "投票はすでに終了しています。",
+        "singleChoice": "この投票で選べる選択肢は 1 つだけです。",
         "invalid": "無効なリクエストです。入力内容を確認してください。",
         "sessionExpired": "セッションの有効期限が切れました。再度サインインしてください。",
         "forbidden": "この操作の権限がありません。",
