@@ -505,8 +505,9 @@ onMounted(load);
             {{ t("form.addOption") }}
           </Button>
         </fieldset>
-        <label class="flex items-start gap-2 text-sm">
+        <div class="flex items-start gap-2 text-sm">
           <input
+            id="poll-multiple"
             v-model="draftMultiple"
             type="checkbox"
             name="poll-multiple"
@@ -514,13 +515,15 @@ onMounted(load);
             aria-describedby="poll-multiple-hint"
             :disabled="saving"
           />
-          <span>
-            <span class="font-medium text-ink">{{ t("form.multiple") }}</span>
-            <span id="poll-multiple-hint" class="block text-xs text-faint">{{
-              t("form.multipleHint")
-            }}</span>
-          </span>
-        </label>
+          <div>
+            <label for="poll-multiple" class="font-medium text-ink">{{
+              t("form.multiple")
+            }}</label>
+            <p id="poll-multiple-hint" class="text-xs text-faint">
+              {{ t("form.multipleHint") }}
+            </p>
+          </div>
+        </div>
         <Select
           v-model="draftDuration"
           name="poll-duration"

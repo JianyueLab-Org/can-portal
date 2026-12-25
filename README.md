@@ -73,6 +73,9 @@ CI 跑的是同样这些（`.github/workflows/check.yml`）。测试就在 `src/
 说明按纯文本显示，保留换行，不渲染 HTML。
 先更新 can-api 的可空说明列，再部署 can-api，最后部署前端。
 
+发起时可以勾选「允许多选」，默认关闭，发起后不能更改。
+多选的部署顺序：先推送 can-api 的 `poll.multiple` 和 `pollVote.optionMask` 两列，再部署 can-api，最后部署本站。
+
 ## 部署
 
 `.dockerignore` 从构建上下文排除所有层级的 `.env*`、`.npmrc`、本地依赖、构建产物、Git 元数据和
