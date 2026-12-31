@@ -1175,6 +1175,7 @@
       "poll": "投票",
       "feedback": "公示",
       "server": "伺服器",
+      "exam": "考試",
       "access": "權限"
     },
     "actions": {
@@ -1213,6 +1214,10 @@
         "update": "改伺服器",
         "retire": "下線伺服器"
       },
+      "exam": {
+        "imageUpload": "上傳考題圖片",
+        "imageDelete": "刪除考題圖片"
+      },
       "aipAccess": { "grant": "資料權限" },
       "developer": { "set": "開發者授權" }
     },
@@ -1227,6 +1232,18 @@
     "empty": "還沒有記錄",
     "emptyHelp": "成功的管理操作會顯示在這裡。上線之前的改動不會回填。",
     "more": "載入更多",
+    "imageDelete": {
+      "action": "永久刪除圖片",
+      "title": "永久刪除這張圖片？",
+      "body": "刪除後無法復原。過去的考試成績裡可能不再顯示這張圖片。",
+      "keep": "取消",
+      "done": "圖片已永久刪除。",
+      "errors": {
+        "image_in_use": "還有題目在用這張圖片。先在題庫裡把它從題目中移除，再來刪除。",
+        "uploads_unavailable": "伺服器沒有設定圖片儲存，無法刪除。",
+        "generic": "沒能確認圖片已刪除，請稍後再試。"
+      }
+    },
     "errors": {
       "generic": "讀不了操作日誌。",
       "forbidden": "只有管理員能看操作日誌。"

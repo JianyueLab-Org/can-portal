@@ -1175,6 +1175,7 @@
       "poll": "Polls",
       "feedback": "Feedback",
       "server": "Server",
+      "exam": "Exams",
       "access": "Access"
     },
     "actions": {
@@ -1216,6 +1217,10 @@
         "update": "Update server",
         "retire": "Retire server"
       },
+      "exam": {
+        "imageUpload": "Upload exam picture",
+        "imageDelete": "Delete exam picture"
+      },
       "aipAccess": { "grant": "Grant data access" },
       "developer": { "set": "Set developer" }
     },
@@ -1230,6 +1235,18 @@
     "empty": "No entries yet",
     "emptyHelp": "Successful management actions show up here. Changes from before this went live are not backfilled.",
     "more": "Load more",
+    "imageDelete": {
+      "action": "Delete picture permanently",
+      "title": "Delete this picture permanently?",
+      "body": "This cannot be undone. Past exam results may lose the picture.",
+      "keep": "Cancel",
+      "done": "The picture was permanently deleted.",
+      "errors": {
+        "image_in_use": "A question still uses this picture. Remove it from the question first, then delete it here.",
+        "uploads_unavailable": "Picture storage is not configured on the server, so nothing can be deleted.",
+        "generic": "Could not confirm that the picture was deleted. Try again later."
+      }
+    },
     "errors": {
       "generic": "The audit log could not be read.",
       "forbidden": "Only an administrator can view the audit log."

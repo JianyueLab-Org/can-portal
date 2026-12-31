@@ -1,5 +1,5 @@
 /**
- * 管理操作时间线的查询串。
+ * 管理操作时间线的查询串，以及「永久删除考题图片」的地址和显示条件。
  *
  * 浏览器安全：不 import `src/server` 下的任何东西。形状照 can-api 的
  * `GET /api/v1/super/audit` 契约写 —— camelCase，`createdAt` 是 RFC3339，
@@ -52,6 +52,7 @@ export const ACTION_GROUPS: Array<{ group: string; actions: string[] }> = [
     group: "server",
     actions: ["server.create", "server.update", "server.retire"],
   },
+  { group: "exam", actions: ["exam.imageUpload", "exam.imageDelete"] },
   { group: "access", actions: ["aipAccess.grant", "developer.set"] },
 ];
 
@@ -88,4 +89,32 @@ export function listPath(q: {
   return s
     ? `/api/v1/super/audit?${s}`
     : `/api/v1/super/audit?limit=${AUDIT_PAGE_SIZE}`;
+}
+
+/** `key` 是上传那一行的 `target`：图片在存储桶里的对象键。 */
+export function imageDeletePath(key: string): string {
+  return `/api/v1/super/exam/images?${new URLSearchParams({ key })}`;
+}
+
+/** 已加载的行里，已经删掉的图片。 */
+export function deletedImageKeys(entries: AuditEntry[]): Set<string> {
+  const keys = new Set<string>();
+  for (const entry of entries) {
+    if (entry.action === "exam.imageDelete" && entry.target) {
+      keys.add(entry.target);
+    }
+  }
+  return keys;
+}
+
+/** 只有上传行、有对象键、还没删过，才给删除按钮。 */
+export function canDeleteImage(
+  entry: AuditEntry,
+  deleted: Set<string>,
+): entry is AuditEntry & { target: string } {
+  return (
+    entry.action === "exam.imageUpload" &&
+    !!entry.target &&
+    !deleted.has(entry.target)
+  );
 }

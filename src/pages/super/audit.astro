@@ -2,6 +2,7 @@
 import AppLayout from "@/layouts/AppLayout.astro";
 import AuditLog from "@/components/AuditLog.vue";
 import { getLocale, getMessages, useTranslations } from "@/lib/i18n";
+import { chromeMessages } from "@/lib/chrome";
 
 /**
  * 管理操作时间线 —— **ADM only**。
@@ -17,5 +18,5 @@ const tf = useTranslations(locale, "frame");
 ---
 
 <AppLayout title={tf("admin.items.audit")}>
-  <AuditLog messages={messages} client:load />
+  <AuditLog messages={messages} chrome={chromeMessages(locale)} client:load />
 </AppLayout>
