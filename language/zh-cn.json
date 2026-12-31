@@ -1175,6 +1175,7 @@
       "poll": "投票",
       "feedback": "公示",
       "server": "服务器",
+      "exam": "考试",
       "access": "权限"
     },
     "actions": {
@@ -1213,6 +1214,10 @@
         "update": "改服务器",
         "retire": "下线服务器"
       },
+      "exam": {
+        "imageUpload": "上传考题图片",
+        "imageDelete": "删除考题图片"
+      },
       "aipAccess": { "grant": "资料权限" },
       "developer": { "set": "开发者授权" }
     },
@@ -1227,6 +1232,18 @@
     "empty": "还没有记录",
     "emptyHelp": "成功的管理操作会显示在这里。上线之前的改动不会回填。",
     "more": "加载更多",
+    "imageDelete": {
+      "action": "永久删除图片",
+      "title": "永久删除这张图片？",
+      "body": "删除后无法恢复。过去的考试成绩里可能不再显示这张图片。",
+      "keep": "取消",
+      "done": "图片已永久删除。",
+      "errors": {
+        "image_in_use": "还有题目在用这张图片。先在题库里把它从题目中移除，再来删除。",
+        "uploads_unavailable": "服务器没有配置图片存储，无法删除。",
+        "generic": "没能确认图片已删除，请稍后再试。"
+      }
+    },
     "errors": {
       "generic": "读不了操作日志。",
       "forbidden": "只有管理员能看操作日志。"

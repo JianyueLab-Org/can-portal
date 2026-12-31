@@ -26,7 +26,7 @@ Cerulean Aviation Network 的管理面：带学员、审晋升、办活动、发
 | `/super/servers`    | 服务器目录                                 | 11 (SUP) |
 | `/super/aip-access` | 航行资料库访问授权                         | 12 (ADM) |
 | `/super/developers` | 开发者授权                                 | 12 (ADM) |
-| `/super/audit`      | 操作审计日志                               | 12 (ADM) |
+| `/super/audit`      | 操作审计日志，永久删除考题图片             | 12 (ADM) |
 
 等级门槛在两个地方生效，而且读的是同一组常量：中间件（进不去）、侧栏（看不见）。
 **真正拦住数据的是 can-api**，这两处都只是不给人看点下去必然 403 的东西。

@@ -1,7 +1,15 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ACTION_GROUPS, AUDIT_PAGE_SIZE, listPath } from "./audit";
+import {
+  ACTION_GROUPS,
+  AUDIT_PAGE_SIZE,
+  canDeleteImage,
+  deletedImageKeys,
+  imageDeletePath,
+  listPath,
+  type AuditEntry,
+} from "./audit";
 import { createTranslator, LOCALES } from "./i18n";
 
 /**
@@ -62,6 +70,64 @@ describe("listPath", () => {
   });
 });
 
+const KEY = "exam/2026/12/AAAAAAAAAAAAAAAAAAAA_-.png";
+const OTHER = "exam/2026/12/BBBBBBBBBBBBBBBBBBBBBB.png";
+
+function entry(action: string, target: string | null): AuditEntry {
+  return {
+    id: 1,
+    actor: "1001",
+    action,
+    target,
+    region: null,
+    changes: {},
+    summary: "",
+    createdAt: "2026-12-31T00:00:00Z",
+  };
+}
+
+describe("exam image deletion", () => {
+  test("the exam group lists the upload and the deletion", () => {
+    expect(ACTION_GROUPS.find((g) => g.group === "exam")?.actions).toEqual([
+      "exam.imageUpload",
+      "exam.imageDelete",
+    ]);
+  });
+
+  test("sends the key as one encoded parameter", () => {
+    const url = new URL(imageDeletePath("exam/a&b=c.png"), "https://x.test");
+    expect(url.pathname).toBe("/api/v1/super/exam/images");
+    expect([...url.searchParams]).toEqual([["key", "exam/a&b=c.png"]]);
+  });
+
+  test("offers deletion only on an upload row that has a target", () => {
+    const none = deletedImageKeys([]);
+    expect(canDeleteImage(entry("exam.imageUpload", KEY), none)).toBe(true);
+    expect(canDeleteImage(entry("exam.imageUpload", null), none)).toBe(false);
+    expect(canDeleteImage(entry("exam.imageDelete", KEY), none)).toBe(false);
+    expect(canDeleteImage(entry("prize.delete", KEY), none)).toBe(false);
+  });
+
+  test("hides it once a loaded deletion names the same target", () => {
+    const upload = entry("exam.imageUpload", KEY);
+    const hidden = (rows: AuditEntry[]) =>
+      !canDeleteImage(upload, deletedImageKeys(rows));
+    expect(hidden([entry("exam.imageDelete", KEY), upload])).toBe(true);
+    expect(hidden([entry("exam.imageDelete", OTHER), upload])).toBe(false);
+    expect(hidden([entry("prize.delete", KEY), upload])).toBe(false);
+  });
+
+  test("hides it for a key deleted in this session with no deletion row loaded", () => {
+    const upload = entry("exam.imageUpload", KEY);
+    expect(canDeleteImage(upload, deletedImageKeys([upload], [KEY]))).toBe(
+      false,
+    );
+    expect(canDeleteImage(upload, deletedImageKeys([upload], [OTHER]))).toBe(
+      true,
+    );
+  });
+});
+
 describe("audit dictionary", () => {
   test("exists in every locale with the same keys as zh-cn", () => {
     const reference = keys(at(dictionary("zh-cn"), "audit"));
@@ -84,7 +150,7 @@ describe("audit dictionary", () => {
     // 点号键 `"roster.update"` 对不上 `actions.roster.update`，查不到就原样返回
     // 键。方括号 `dict[action]` 测的是另一条路，所以这里必须走翻译器。
     const actions = ACTION_GROUPS.flatMap((group) => group.actions);
-    expect(actions).toHaveLength(33);
+    expect(actions).toHaveLength(35);
     for (const locale of LOCALES) {
       const t = createTranslator(at(dictionary(locale), "audit"));
       for (const action of actions) {

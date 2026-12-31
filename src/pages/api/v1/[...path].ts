@@ -37,6 +37,10 @@ interface Allowed {
   methods: string[];
   /** 谁在用它 —— 没有这一句，以后没人敢删任何一条。 */
   who: string;
+  /** 设了它，查询串必须恰好是这一个参数，出现一次，非空。不设则原样转发。 */
+  onlyQuery?: string;
+  /** 等上游多久，毫秒。不设是 15 秒。 */
+  timeoutMs?: number;
 }
 
 /** 精确匹配的路径。 */
@@ -138,6 +142,15 @@ const ALLOW_LIST: Record<string, Allowed> = {
 
   // 管理操作时间线。只转发精确的 GET：带 id、尾斜杠都不在这张表上。
   "super/audit": { methods: ["GET"], who: "AuditLog.vue 管理操作时间线" },
+
+  // 永久删除一张考题图片。只有 DELETE：上传在 can-exam，不经过这里。
+  "super/exam/images": {
+    methods: ["DELETE"],
+    who: "AuditLog.vue 永久删除考题图片",
+    onlyQuery: "key",
+    // can-api 最多用 30 秒，而且这边断开它也会删完。
+    timeoutMs: 35_000,
+  },
 
   // 通知铃（`Frame.vue` 的 `notifications`）。标记一条已读在下面的模式里。
   notifications: { methods: ["GET"], who: "CanFrame 通知铃：列表" },
@@ -322,6 +335,16 @@ const handler: APIRoute = async (context) => {
     }
   }
 
+  if (entry.onlyQuery) {
+    const query = [...context.url.searchParams];
+    if (query.length !== 1 || query[0][0] !== entry.onlyQuery || !query[0][1]) {
+      return Response.json(
+        { error: "invalid_request", message: "查询参数不被允许。" },
+        { status: 400 },
+      );
+    }
+  }
+
   const target = CAN_API_ORIGIN + "/api/v1/" + rest + context.url.search;
 
   const headers = new Headers();
@@ -341,7 +364,7 @@ const handler: APIRoute = async (context) => {
           : context.request.body,
       // body 是流，Node 的 fetch 要求显式声明才肯发。
       ...(method === "GET" || method === "HEAD" ? {} : { duplex: "half" }),
-      signal: AbortSignal.timeout(15_000),
+      signal: AbortSignal.timeout(entry.timeoutMs ?? 15_000),
     } as RequestInit);
   } catch (error) {
     console.error(`can-api ${rest} unreachable:`, error);

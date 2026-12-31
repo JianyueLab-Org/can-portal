@@ -2,7 +2,8 @@
 /**
  * 管理操作时间线。ADM。
  *
- * 只读。每一次成功的管理写入在 can-api 里追加一行，这里把 `summary` 列出来。
+ * 每一次成功的管理写入在 can-api 里追加一行，这里把 `summary` 列出来。日志本身只读。
+ * 唯一的写操作是上传考题图片那一行上的「永久删除图片」，删完从最新一页重拉。
  * 点一行没有详情：`changes` 不单独做表，`summary` 就是给人看的那句。
  *
  * 操作列走 `t("actions." + token)`。`createTranslator` 按 `.` 往下走，所以词典里
@@ -17,6 +18,9 @@ import { createTranslator } from "@/lib/i18n";
 import { formatLocal } from "@/lib/activities";
 import {
   ACTION_GROUPS,
+  canDeleteImage,
+  deletedImageKeys,
+  imageDeletePath,
   listPath,
   type AuditEntry,
   type AuditPage,
@@ -25,6 +29,7 @@ import {
   AlertBox,
   Button,
   DataTable,
+  Dialog,
   EmptyState,
   Input,
   PageHeader,
@@ -32,7 +37,11 @@ import {
 } from "@jianyuelab-org/can-ui";
 import { api } from "@/lib/canApi";
 
-const props = defineProps<{ messages: Record<string, unknown> }>();
+const props = defineProps<{
+  messages: Record<string, unknown>;
+  /** can-ui 自绘按钮（Dialog 的 ×、AlertBox 的关闭）的文案，见 `@/lib/chrome`。 */
+  chrome: Record<string, unknown>;
+}>();
 const t = createTranslator(props.messages);
 
 const action = ref("");
@@ -45,6 +54,17 @@ const loading = ref(true);
 const loadingMore = ref(false);
 const error = ref("");
 let loadSeq = 0;
+
+/** 等待确认删除的图片的对象键。 */
+const pendingKey = ref<string | null>(null);
+const deleting = ref(false);
+const deleteError = ref("");
+const notice = ref("");
+/** 打开页面后删掉的对象键。换筛选、重拉都不清空。 */
+const justDeleted = ref<string[]>([]);
+const deletedKeys = computed(() =>
+  deletedImageKeys(rows.value, justDeleted.value),
+);
 
 const columns = [
   { key: "createdAt", label: t("columns.createdAt") },
@@ -121,6 +141,32 @@ async function load(reset: boolean) {
   nextCursor.value = result.data?.nextCursor ?? null;
 }
 
+function askDelete(key: string | null) {
+  notice.value = "";
+  deleteError.value = "";
+  pendingKey.value = key;
+}
+
+async function confirmDelete() {
+  const key = pendingKey.value;
+  if (deleting.value || !key) return;
+  deleting.value = true;
+  deleteError.value = "";
+  const result = await api(imageDeletePath(key), { method: "DELETE" });
+  deleting.value = false;
+  if (!result.ok) {
+    const errorKey = `imageDelete.errors.${result.error}`;
+    const text = t(errorKey);
+    deleteError.value =
+      text === errorKey ? t("imageDelete.errors.generic") : text;
+    return;
+  }
+  justDeleted.value.push(key);
+  pendingKey.value = null;
+  notice.value = t("imageDelete.done");
+  await load(true);
+}
+
 watch([action, actor, target], () => {
   void load(true);
 });
@@ -137,6 +183,16 @@ onMounted(() => {
       :title="t('title')"
       :description="t('description')"
     />
+
+    <AlertBox
+      v-if="notice"
+      variant="success"
+      class="mb-4"
+      dismissible
+      :messages="chrome"
+      @dismiss="notice = ''"
+      >{{ notice }}</AlertBox
+    >
 
     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       <Select
@@ -195,12 +251,24 @@ onMounted(() => {
           {{ actionLabel(row.action) }}
         </template>
         <template #cell-target="{ row }">
-          <span :class="row.target ? 'font-mono' : 'text-muted'">{{
-            targetLabel(row.target)
-          }}</span>
+          <span
+            class="max-sm:whitespace-normal max-sm:break-all"
+            :class="row.target ? 'font-mono' : 'text-muted'"
+            >{{ targetLabel(row.target) }}</span
+          >
         </template>
         <template #cell-summary="{ row }">
-          <span class="whitespace-normal">{{ row.summary }}</span>
+          <span class="flex flex-col items-end gap-2 sm:items-start">
+            <span class="whitespace-normal">{{ row.summary }}</span>
+            <Button
+              v-if="canDeleteImage(row, deletedKeys)"
+              size="sm"
+              variant="secondary"
+              @click="askDelete(row.target)"
+            >
+              {{ t("imageDelete.action") }}
+            </Button>
+          </span>
         </template>
       </DataTable>
 
@@ -210,5 +278,36 @@ onMounted(() => {
         </Button>
       </div>
     </div>
+
+    <Dialog
+      :open="!!pendingKey"
+      size="sm"
+      :title="t('imageDelete.title')"
+      :dismissible="!deleting"
+      :messages="chrome"
+      @close="pendingKey = null"
+    >
+      <AlertBox v-if="deleteError" variant="danger" class="mb-4">{{
+        deleteError
+      }}</AlertBox>
+      <AlertBox variant="warning">{{ t("imageDelete.body") }}</AlertBox>
+      <p
+        class="mt-3 break-all rounded-control bg-surface-sunken px-3 py-2.5 font-mono text-sm text-ink"
+      >
+        {{ pendingKey }}
+      </p>
+      <template #footer>
+        <Button
+          variant="secondary"
+          :disabled="deleting"
+          @click="pendingKey = null"
+        >
+          {{ t("imageDelete.keep") }}
+        </Button>
+        <Button variant="danger" :loading="deleting" @click="confirmDelete">
+          {{ t("imageDelete.action") }}
+        </Button>
+      </template>
+    </Dialog>
   </div>
 </template>

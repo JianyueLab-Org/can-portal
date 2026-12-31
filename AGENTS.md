@@ -125,6 +125,10 @@ ZGZU 的教员看得见花名册，但改不动 ZBPE 的人，那道判断这个
 里的 `notifications/{member|broadcast}/{id}`（PATCH）。测试在
 `src/lib/proxyAllowList.test.ts`。
 
+删考题图片只转发 `DELETE super/exam/images`，查询串必须恰好是一个非空的 `key`，否则 400。
+`/super/audit` 上传考题图片的行用它；页面仍然只给 ADM。测试在
+`src/lib/proxyExamImages.test.ts`。
+
 反代响应逐条保留上游的 `Set-Cookie`，不合并或按逗号拆分；`Expires` 中的逗号原样保留。
 
 ## SweatBox 的参考数据在 can-db，不在这个仓库
