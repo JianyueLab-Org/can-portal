@@ -61,7 +61,6 @@ interface Division {
 interface User {
   username: string;
   name: string;
-  email: string;
   // The expanded `{id, short, long, zh}` this route actually answers, not the
   // bare int the same response's `byRegion` carries. Read through `ratingId`:
   // arithmetic on the object silently produced "[object Object]1" as the
