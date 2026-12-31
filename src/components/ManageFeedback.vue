@@ -22,9 +22,15 @@ import {
   CASE_PUBLISHED,
   CASE_STATUS,
   LIMITS,
+  caseErrorKey,
+  caseUpdate,
   hasErrors,
+  hidesSubjects,
+  isAdministrative,
   validateCase,
   type CaseErrors,
+  type CasePerson as Person,
+  type FeedbackCase,
 } from "@/lib/feedback";
 import {
   AlertBox,
@@ -47,24 +53,8 @@ const props = defineProps<{
 }>();
 const t = createTranslator(props.messages);
 
-interface Person {
-  username: string;
-  name: string | null;
-}
 interface Member extends Person {
   rating: number;
-}
-interface FeedbackCase {
-  id: number;
-  code: string;
-  title: string;
-  summary: string;
-  result: string;
-  status: number;
-  publishedAt: string | null;
-  createdAt: string;
-  handlers: Person[];
-  subjects: Person[];
 }
 
 /** The two sides of a case: who decided it, and who it is about. */
@@ -81,7 +71,12 @@ const editingId = ref<number | null>(null);
 // 所以编辑已公示的案件时不给「保存草稿」，只给保持公示的「保存修改」；
 // 撤回走列表上带确认的「撤回公示」。
 const editingPublished = ref(false);
-const form = ref({ title: "", summary: "", result: "" });
+const form = ref({
+  title: "",
+  summary: "",
+  result: "",
+  administrative: false,
+});
 const chosen = ref<Record<Side, Person[]>>({ handler: [], subject: [] });
 const fieldErrors = ref<CaseErrors>({});
 
@@ -139,7 +134,7 @@ function errorText(field: keyof CaseErrors): string | undefined {
 function resetForm() {
   editingId.value = null;
   editingPublished.value = false;
-  form.value = { title: "", summary: "", result: "" };
+  form.value = { title: "", summary: "", result: "", administrative: false };
   chosen.value = { handler: [], subject: [] };
   fieldErrors.value = {};
   search.value = { handler: "", subject: "" };
@@ -153,6 +148,7 @@ function edit(item: FeedbackCase) {
     title: item.title,
     summary: item.summary,
     result: item.result,
+    administrative: isAdministrative(item),
   };
   // Copies, not the row's own arrays: editing the form must not rewrite the
   // table underneath it before anything has been saved.
@@ -228,23 +224,24 @@ async function load() {
  * 一句「保存失败」。它回的是 400 / 409 加一个代码，认得的代码翻成本页的措辞，不认
  * 得的照搬 `message`（仍然说清了是什么问题），5xx 才退回泛泛的那句。
  */
-const CASE_ERRORS: Record<string, string> = {
-  incomplete: "errors.incomplete",
-  titleTooLong: "errors.titleLength",
-  codeTaken: "errors.codeTaken",
-  notFound: "errors.notFound",
-};
-
 function caseErrorText(
   status: number,
   payload: { error?: unknown; message?: unknown } | null,
 ): string {
-  const code = payload?.error;
-  if (typeof code === "string" && Object.hasOwn(CASE_ERRORS, code))
-    return t(CASE_ERRORS[code]);
+  const key = caseErrorKey(payload?.error);
+  if (key) return t(key);
   if (status < 500 && typeof payload?.message === "string" && payload.message)
     return payload.message;
   return t("errors.save");
+}
+
+/** 提示条在页首，而保存按钮和列表都在它下面，失败时滚回去才看得见。 */
+function showSaveError(error: unknown) {
+  feedback.value = {
+    type: "error",
+    text: error instanceof Error ? error.message : t("errors.save"),
+  };
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 async function save(publish: boolean) {
@@ -301,10 +298,7 @@ async function save(publish: boolean) {
     resetForm();
     await load();
   } catch (error) {
-    feedback.value = {
-      type: "error",
-      text: error instanceof Error ? error.message : t("errors.save"),
-    };
+    showSaveError(error);
   } finally {
     saving.value = false;
   }
@@ -355,6 +349,7 @@ function toggleStatus(item: FeedbackCase) {
 
 async function setStatus(item: FeedbackCase, status: number) {
   busyId.value = item.id;
+  feedback.value = null;
   try {
     // 整条回传，不是只发一个开关。这条 PATCH 在 can-api 上绑的是 Upsert ——
     // **整条替换**，不是局部更新。只发 `{status}` 有两个后果，先后发生：标题、
@@ -363,14 +358,7 @@ async function setStatus(item: FeedbackCase, status: number) {
     const response = await apiFetch(`/api/v1/super/feedback/${item.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        title: item.title,
-        summary: item.summary,
-        result: item.result,
-        handlers: item.handlers.map((h) => h.username),
-        subjects: item.subjects.map((s) => s.username),
-        publish: status === CASE_PUBLISHED,
-      }),
+      body: JSON.stringify(caseUpdate(item, status === CASE_PUBLISHED)),
     });
     if (!response.ok) {
       const payload = await response.json().catch(() => ({}));
@@ -378,10 +366,7 @@ async function setStatus(item: FeedbackCase, status: number) {
     }
     await load();
   } catch (error) {
-    feedback.value = {
-      type: "error",
-      text: error instanceof Error ? error.message : t("errors.save"),
-    };
+    showSaveError(error);
   } finally {
     busyId.value = null;
   }
@@ -434,34 +419,45 @@ onMounted(load);
       class="mb-6"
     >
       <div class="space-y-4">
-        <Input
-          v-model="form.title"
-          name="title"
-          :label="t('fields.title')"
-          :error="errorText('title')"
-          :maxlength="LIMITS.title"
-          required
-        />
+        <div
+          role="group"
+          :aria-label="t('textGroup')"
+          aria-describedby="case-reporter-note"
+          class="space-y-4"
+        >
+          <p id="case-reporter-note" class="text-sm text-muted">
+            {{ t("reporterNote") }}
+          </p>
 
-        <Textarea
-          v-model="form.summary"
-          name="summary"
-          :label="t('fields.summary')"
-          :error="errorText('summary')"
-          :maxlength="LIMITS.summary"
-          :rows="3"
-          required
-        />
+          <Input
+            v-model="form.title"
+            name="title"
+            :label="t('fields.title')"
+            :error="errorText('title')"
+            :maxlength="LIMITS.title"
+            required
+          />
 
-        <Textarea
-          v-model="form.result"
-          name="result"
-          :label="t('fields.result')"
-          :error="errorText('result')"
-          :maxlength="LIMITS.result"
-          :rows="3"
-          required
-        />
+          <Textarea
+            v-model="form.summary"
+            name="summary"
+            :label="t('fields.summary')"
+            :error="errorText('summary')"
+            :maxlength="LIMITS.summary"
+            :rows="3"
+            required
+          />
+
+          <Textarea
+            v-model="form.result"
+            name="result"
+            :label="t('fields.result')"
+            :error="errorText('result')"
+            :maxlength="LIMITS.result"
+            :rows="3"
+            required
+          />
+        </div>
 
         <div class="grid gap-4 lg:grid-cols-2">
           <!-- Handled by, and who the case is about. Same picker, twice. -->
@@ -536,6 +532,26 @@ onMounted(load);
             </p>
           </div>
         </div>
+
+        <div class="flex items-start gap-2 text-sm">
+          <input
+            id="case-administrative"
+            v-model="form.administrative"
+            type="checkbox"
+            name="administrative"
+            class="mt-1 accent-can"
+            aria-describedby="case-administrative-hint"
+            :disabled="saving"
+          />
+          <div>
+            <label for="case-administrative" class="font-medium text-ink">{{
+              t("fields.administrative")
+            }}</label>
+            <p id="case-administrative-hint" class="text-xs text-muted">
+              {{ t("hints.administrative") }}
+            </p>
+          </div>
+        </div>
       </div>
 
       <div class="mt-4 flex flex-wrap gap-2">
@@ -606,12 +622,17 @@ onMounted(load);
           </span>
         </template>
         <template #cell-status="{ row }">
-          <Badge
-            :variant="row.status === CASE_PUBLISHED ? 'success' : 'neutral'"
-            size="sm"
-          >
-            {{ t(`status.${CASE_STATUS[row.status] ?? "draft"}`) }}
-          </Badge>
+          <div class="flex flex-wrap gap-1">
+            <Badge
+              :variant="row.status === CASE_PUBLISHED ? 'success' : 'neutral'"
+              size="sm"
+            >
+              {{ t(`status.${CASE_STATUS[row.status] ?? "draft"}`) }}
+            </Badge>
+            <Badge v-if="hidesSubjects(row)" variant="info" size="sm">
+              {{ t("anonymous") }}
+            </Badge>
+          </div>
         </template>
         <template #cell-actions="{ row }">
           <div class="flex justify-end gap-2">
