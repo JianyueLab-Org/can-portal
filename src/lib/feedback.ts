@@ -52,6 +52,77 @@ export interface CaseInput {
    * be a single column there and a single field here.
    */
   subjects: string[];
+  /**
+   * 已形成行政处理结果。为假时公示页不显示被反馈人员，can-api 也不接受写明其身份的
+   * 正文（`notAnonymous`）。
+   */
+  administrative: boolean;
+}
+
+export interface CasePerson {
+  username: string;
+  name: string | null;
+}
+
+export interface FeedbackCase {
+  id: number;
+  code: string;
+  title: string;
+  summary: string;
+  result: string;
+  status: number;
+  publishedAt: string | null;
+  createdAt: string;
+  handlers: CasePerson[];
+  subjects: CasePerson[];
+  /** 旧版 can-api 不返回，经 `isAdministrative` 读。 */
+  administrative?: boolean;
+}
+
+export function isAdministrative(
+  item: Pick<FeedbackCase, "administrative">,
+): boolean {
+  return item.administrative === true;
+}
+
+/** 已公示、有被反馈人员、但公示页不显示他们。和公开接口的 `anonymized` 同义。 */
+export function hidesSubjects(item: FeedbackCase): boolean {
+  return (
+    item.status === CASE_PUBLISHED &&
+    !isAdministrative(item) &&
+    item.subjects.length > 0
+  );
+}
+
+/** 列表上公示、撤下时的 PATCH 正文。PATCH 整条替换，所以每个字段都要带上。 */
+export function caseUpdate(
+  item: FeedbackCase,
+  publish: boolean,
+): CaseInput & { publish: boolean } {
+  return {
+    title: item.title,
+    summary: item.summary,
+    result: item.result,
+    handlers: item.handlers.map((p) => p.username),
+    subjects: item.subjects.map((p) => p.username),
+    administrative: isAdministrative(item),
+    publish,
+  };
+}
+
+/** can-api 的错误代码 → `feedback.manage` 下的文案键。 */
+const CASE_ERRORS: Record<string, string> = {
+  incomplete: "errors.incomplete",
+  titleTooLong: "errors.titleLength",
+  codeTaken: "errors.codeTaken",
+  notFound: "errors.notFound",
+  notAnonymous: "errors.notAnonymous",
+};
+
+export function caseErrorKey(code: unknown): string | null {
+  return typeof code === "string" && Object.hasOwn(CASE_ERRORS, code)
+    ? CASE_ERRORS[code]
+    : null;
 }
 
 export type CaseErrors = Partial<Record<keyof CaseInput, string>>;

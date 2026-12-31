@@ -804,6 +804,9 @@
       "newCase": "New case",
       "editCase": "Edit case",
       "codeHint": "The reference is assigned on creation and never changes.",
+      "textGroup": "Published text",
+      "reporterNote": "The title, what happened and the outcome are published as written. Do not include anything that identifies who submitted the feedback.",
+      "anonymous": "Anonymous",
       "board": "Cases",
       "loading": "Loading…",
       "fields": {
@@ -811,11 +814,13 @@
         "summary": "What happened",
         "result": "Outcome",
         "handlers": "Handled by",
-        "subjects": "Reported members"
+        "subjects": "Reported members",
+        "administrative": "Administrative result reached"
       },
       "hints": {
         "handlers": "The staff who decided it. Everyone named here appears on the board.",
-        "subjects": "The members the outcome is about. Name as many as the case concerns, or leave it empty."
+        "subjects": "The members the outcome is about. Name as many as the case concerns, or leave it empty.",
+        "administrative": "While this is unticked, the board hides the reported members, and the title, what happened and the outcome must not contain their names or any CAN ID. Any five-digit number from 10000 up counts as a CAN ID, altitudes such as 35000 included; write FL350 instead."
       },
       "searchMember": "CAN ID or name",
       "search": "Search",
@@ -863,7 +868,8 @@
         "subjectCount": "Too many members.",
         "incomplete": "A title, a summary and a result are all required.",
         "codeTaken": "That case number is already in use.",
-        "notFound": "This case no longer exists."
+        "notFound": "This case no longer exists.",
+        "notAnonymous": "Cannot be published: the title, what happened or the outcome contains a CAN ID or a reported member's name. Any five-digit number from 10000 up counts as a CAN ID, altitudes such as 35000 included; write FL350 instead. Edit the case to remove it, or tick “Administrative result reached” if there is one."
       }
     }
   },
