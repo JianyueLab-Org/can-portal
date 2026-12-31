@@ -60,7 +60,11 @@ const pendingKey = ref<string | null>(null);
 const deleting = ref(false);
 const deleteError = ref("");
 const notice = ref("");
-const deletedKeys = computed(() => deletedImageKeys(rows.value));
+/** 打开页面后删掉的对象键。换筛选、重拉都不清空。 */
+const justDeleted = ref<string[]>([]);
+const deletedKeys = computed(() =>
+  deletedImageKeys(rows.value, justDeleted.value),
+);
 
 const columns = [
   { key: "createdAt", label: t("columns.createdAt") },
@@ -157,6 +161,7 @@ async function confirmDelete() {
       text === errorKey ? t("imageDelete.errors.generic") : text;
     return;
   }
+  justDeleted.value.push(key);
   pendingKey.value = null;
   notice.value = t("imageDelete.done");
   await load(true);

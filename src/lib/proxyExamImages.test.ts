@@ -46,6 +46,25 @@ describe("删考题图片", () => {
     expect(new Headers(init?.headers).get("cookie")).toBe("can_session=member");
   });
 
+  test("等 can-api 35 秒，其余接口仍是 15 秒", async () => {
+    const timeout = spyOn(AbortSignal, "timeout");
+    try {
+      await call("?key=a");
+      expect(timeout.mock.calls).toEqual([[35_000]]);
+      timeout.mockClear();
+      await GET(
+        createContext({
+          request: new Request(`${origin()}/api/v1/super/audit`),
+          params: { path: "super/audit" },
+          defaultLocale: "zh-cn",
+        }),
+      );
+      expect(timeout.mock.calls).toEqual([[15_000]]);
+    } finally {
+      timeout.mockRestore();
+    }
+  });
+
   test.each(["", "?key=", "?key=a&key=b", "?key=a&force=1", "?force=1"])(
     "查询串 %p 不转发",
     async (search) => {

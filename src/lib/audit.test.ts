@@ -116,6 +116,16 @@ describe("exam image deletion", () => {
     expect(hidden([entry("exam.imageDelete", OTHER), upload])).toBe(false);
     expect(hidden([entry("prize.delete", KEY), upload])).toBe(false);
   });
+
+  test("hides it for a key deleted in this session with no deletion row loaded", () => {
+    const upload = entry("exam.imageUpload", KEY);
+    expect(canDeleteImage(upload, deletedImageKeys([upload], [KEY]))).toBe(
+      false,
+    );
+    expect(canDeleteImage(upload, deletedImageKeys([upload], [OTHER]))).toBe(
+      true,
+    );
+  });
 });
 
 describe("audit dictionary", () => {

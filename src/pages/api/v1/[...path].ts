@@ -39,6 +39,8 @@ interface Allowed {
   who: string;
   /** 设了它，查询串必须恰好是这一个参数，出现一次，非空。不设则原样转发。 */
   onlyQuery?: string;
+  /** 等上游多久，毫秒。不设是 15 秒。 */
+  timeoutMs?: number;
 }
 
 /** 精确匹配的路径。 */
@@ -146,6 +148,8 @@ const ALLOW_LIST: Record<string, Allowed> = {
     methods: ["DELETE"],
     who: "AuditLog.vue 永久删除考题图片",
     onlyQuery: "key",
+    // can-api 最多用 30 秒，而且这边断开它也会删完。
+    timeoutMs: 35_000,
   },
 
   // 通知铃（`Frame.vue` 的 `notifications`）。标记一条已读在下面的模式里。
@@ -360,7 +364,7 @@ const handler: APIRoute = async (context) => {
           : context.request.body,
       // body 是流，Node 的 fetch 要求显式声明才肯发。
       ...(method === "GET" || method === "HEAD" ? {} : { duplex: "half" }),
-      signal: AbortSignal.timeout(15_000),
+      signal: AbortSignal.timeout(entry.timeoutMs ?? 15_000),
     } as RequestInit);
   } catch (error) {
     console.error(`can-api ${rest} unreachable:`, error);

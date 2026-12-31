@@ -96,9 +96,15 @@ export function imageDeletePath(key: string): string {
   return `/api/v1/super/exam/images?${new URLSearchParams({ key })}`;
 }
 
-/** 已加载的行里，已经删掉的图片。 */
-export function deletedImageKeys(entries: AuditEntry[]): Set<string> {
-  const keys = new Set<string>();
+/**
+ * 已经删掉的图片：已加载的删除行，加上本次打开页面后删掉的 `justDeleted`。
+ * 筛选「上传」时删除行不会加载，所以两边都要看。
+ */
+export function deletedImageKeys(
+  entries: AuditEntry[],
+  justDeleted: Iterable<string> = [],
+): Set<string> {
+  const keys = new Set<string>(justDeleted);
   for (const entry of entries) {
     if (entry.action === "exam.imageDelete" && entry.target) {
       keys.add(entry.target);
